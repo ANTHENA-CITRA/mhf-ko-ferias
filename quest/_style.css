@@ -11,6 +11,17 @@ body {width:65em}
 .h{background-color:gray;} /*廃止*/
 i {font-style:normal;display:block;font-size:80%;} /*期間*/
 
+/* Keep numeric columns intact and wrap long quest text in the available space. */
+.mei, #list {table-layout:auto;}
+.mei td:nth-child(2), #list td:nth-child(2),
+.mei td:nth-child(3), #list td:nth-child(3),
+.mei td:nth-child(7), #list td:nth-child(7),
+.mei td:last-child, #list td:last-child {
+    white-space:normal;
+    word-break:keep-all;
+    overflow-wrap:anywhere;
+}
+
 /*一覧*/
 #list {width:60em}
 #list .h{display:none;} /*廃止*/
