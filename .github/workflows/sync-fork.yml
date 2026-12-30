@@ -1,0 +1,22 @@
+name: Sync Fork (mhf-ko-ferias)
+
+on:
+  schedule:
+    # 매일 한국 시간(KST) 오전 9시 자동 실행
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sync fork with upstream
+        uses: aormsby/Fork-Sync-With-Upstream-action@v3.4.1
+        with:
+          upstream_sync_branch: main
+          upstream_sync_repo: bulzipke/mhf-ko-ferias
+          target_sync_branch: main
+          target_repo_token: ${{ secrets.GITHUB_TOKEN }}
