@@ -83,6 +83,86 @@ function showCategory(category) {
 		}
 	}
 }
+var I_bNAME = 0,I_bSEX = 1,I_bTYPE = 2,I_bRARE = 3,I_bGR = 4,I_bF = 5,I_bW = 6,I_bT = 7,I_bD = 8,I_bI = 9,I_bSN1 = 10,I_bSP1 = 11,I_bSN2 = 12,I_bSP2 = 13,I_bSN3 = 14,I_bSP3 = 15,I_bSN4 = 16,I_bSP4 = 17,I_bSN5 = 18,I_bSP5 = 19,I_bUPGBACK = 20,I_bRECIPE1 = 21,I_bHR1 = 22,I_bLVUPPTN = 23,I_bLVMAX = 24,I_bZENY = 25,I_bDEF = 26,I_bSLOT1 = 27,I_bSLOT7 = 28,I_bZENYPTN = 29,I_bDEFPTN = 30,I_bSLOTPTN = 31,I_bUPGCNT = 32,I_bCRE = 33,I_bDEC = 34,I_bCLASS = 35,I_bTrSLOT = 36,I_bTeni = 37,I_bDOC = 38,I_bIMG = 39;
+// Ferias marks alternate colors/appearances with #. Keep the hand-authored
+// series first-class; add only unlisted pieces, using their own upgrade IDs.
+// SP colors already have separate part pages.
+function addVariants() {
+	var parts = {h:"head", b:"body", a:"arm", w:"wst", l:"leg"};
+	var panelsByType = {"1-#":"t2L", "2-#":"t6L", "2m#":"t6L", "3e#":"t9L",
+		"4g#":"t10L", "4k#":"t11L", "5p#":"t12L", "5-#":"t13L", "1i#":"t15L"};
+	var listed = {}, groups = {}, nodes = {}, links = tree.querySelectorAll('a[href^="#"]');
+	for (var i = 0; i < links.length; i++) listed[links[i].hash.slice(1)] = true;
+	for (var part in parts) {
+		var records = MST_Equip[parts[part]];
+		for (var code in records) {
+			var id = part + code;
+			if (listed[id] || records[code].indexOf("#,") < 0) continue;
+			var fields = records[code].split(","), panel = panelsByType[fields[I_bCRE]];
+			if (!panel || fields[I_bCLASS] === "A") continue;
+			nodes[id] = {id:id, name:fields[I_bNAME], panel:panel, zenith:!!fields[I_bTeni],
+				parent:part + fields[I_bUPGBACK].slice(0, 4), children:[]};
+		}
+	}
+	for (var key in nodes) {
+		var node = nodes[key];
+		if (nodes[node.parent]) nodes[node.parent].children.push(node);
+	}
+	function addChain(row, node) {
+		var link = document.createElement("a");
+		link.href = "#" + node.id;
+		link.textContent = node.name;
+		// The detail pane consumes every link in the group, including the
+		// earlier levels. List just the final pieces in the sidebar.
+		link.hidden = node.children.length > 0;
+		if (!link.hidden && row.querySelector("a:not([hidden])")) row.appendChild(document.createTextNode(" / "));
+		row.appendChild(link);
+		if (node.zenith) row.className = "zenith";
+		for (var j = 0; j < node.children.length; j++) addChain(row, node.children[j]);
+	}
+	for (var root in nodes) {
+		var first = nodes[root];
+		if (nodes[first.parent]) continue;
+		var row = document.createElement("li");
+		addChain(row, first);
+		var group = first.panel + (row.className ? "Z" : "");
+		if (!groups[group]) groups[group] = document.createElement("ul");
+		groups[group].appendChild(row);
+	}
+	function addGroup(key, list) {
+		var zenith = key.slice(-1) === "Z", target = document.getElementById(zenith ? key.slice(0, -1) : key);
+		var details = document.createElement("details"), summary = document.createElement("summary");
+		details.className = zenith ? "variants zenith" : "variants";
+		summary.textContent = (zenith ? "천이수호" : "기타 방어구") + " 색상·외형별 " + list.children.length + "묶음";
+		details.appendChild(summary);
+		if (list.children.length > 15) {
+			var search = document.createElement("input"), empty = document.createElement("small");
+			empty.textContent = "일치하는 방어구가 없습니다.";
+			empty.hidden = true;
+			search.type = "search";
+			search.placeholder = "장비명 또는 색상으로 찾기";
+			search.setAttribute("aria-label", summary.textContent + " 검색");
+			addEvent(search, "input", function () {
+				var visible = 0, query = search.value.toLowerCase().replace(/\s/g, "");
+				for (var i = 0; i < list.children.length; i++) {
+					var item = list.children[i];
+					item.hidden = item.textContent.toLowerCase().replace(/\s/g, "").indexOf(query) < 0;
+					if (!item.hidden) visible++;
+				}
+				empty.hidden = visible !== 0;
+			});
+			details.appendChild(search);
+			details.appendChild(empty);
+		}
+		details.appendChild(list);
+		if (zenith) target.insertBefore(details, target.firstChild);
+		else target.insertBefore(details, target.querySelector("p"));
+		if (/^#[hbawl][0-9A-F]{4}$/.test(location.hash) &&
+		    details.querySelector('a[href="' + location.hash + '"]')) details.open = true;
+	}
+	for (var name in groups) addGroup(name, groups[name]);
+}
+if (!CK_NEKO) addVariants();
 addEvent(tree,"click",
 function (evt) {
 	/*@if (@_jscript_version < 9)
@@ -95,15 +175,20 @@ function (evt) {
 		showCategory(t);
 	} else if (!CK_NEKO && t.tagName === "A"){
 
-		var id_list = t.parentNode.getElementsByTagName("a");
+		// A piece shared by two sets in the same panel has one row ID.
+		var links = t.parentNode.getElementsByTagName("a"), id_list = [], included = {};
+		for (var n = 0; n < links.length; n++) {
+			if (included[links[n].hash]) continue;
+			included[links[n].hash] = true;
+			id_list.push(links[n]);
+		}
 		//いま表示されているものと同じか
-		if (LIST_ID === id_list[0].href.substring(1)) {
+		if (LIST_ID === id_list[0].hash) {
 			return;
 		} else {
-			LIST_ID = id_list[0].href.substring(1);
+			LIST_ID = id_list[0].hash;
 		}
 //スキルシミュからcpy
-var I_bNAME = 0,I_bSEX = 1,I_bTYPE = 2,I_bRARE = 3,I_bGR = 4,I_bF = 5,I_bW = 6,I_bT = 7,I_bD = 8,I_bI = 9,I_bSN1 = 10,I_bSP1 = 11,I_bSN2 = 12,I_bSP2 = 13,I_bSN3 = 14,I_bSP3 = 15,I_bSN4 = 16,I_bSP4 = 17,I_bSN5 = 18,I_bSP5 = 19,I_bUPGBACK = 20,I_bRECIPE1 = 21,I_bHR1 = 22,I_bLVUPPTN = 23,I_bLVMAX = 24,I_bZENY = 25,I_bDEF = 26,I_bSLOT1 = 27,I_bSLOT7 = 28,I_bZENYPTN = 29,I_bDEFPTN = 30,I_bSLOTPTN = 31,I_bUPGCNT = 32,I_bCRE = 33,I_bDEC = 34,I_bCLASS = 35,I_bTrSLOT = 36,I_bTeni = 37,I_bDOC = 38,I_bIMG = 39;
 var getSozai = function (eq){
 	if (eq[I_bLVUPPTN]) {
 		var list = MST_Equip.sozai[parseInt(eq[I_bLVUPPTN],16)].split(",");
@@ -174,21 +259,7 @@ var getSlot = function (eq){
 	}
 };
 var sozaiHtml = function (recipe) {
-	if (!recipe) return "";
-	var t = [],list = recipe.split(" ");
-	for (var i = 0,cnt = 0,m = list.length; i < m; i++) {
-		var w = list[i];
-		if (!isNaN(w.charAt(w.length-1)) || !isNaN(w.charAt(w.length-2))) {
-			if (w.lastIndexOf("R") !== -1) {
-				t[cnt++] = "<a href='../sozai/sozai.htm?" + w.substring(0,4) + "W' target=_blank class=r>" + MST_Item[w.substring(0,4)][0] + "</a>x" + parseInt(w.substring(4));
-			} else {
-				t[cnt++] = "<a href='../sozai/sozai.htm?" + w.substring(0,4) + "W' target=_blank>" + MST_Item[w.substring(0,4)][0] + "</a>x" + w.substring(4);
-			}
-		} else {
-			t[cnt++] = w;
-		}
-	}
-	return t.join(","); //ココだけ違う
+	return FeriasMaterials.html(recipe, MST_Item, ",");
 };
 //copyここまで
 		var BUINAME = ["머리","몸통","팔","허리","다리"],
@@ -219,7 +290,7 @@ var sozaiHtml = function (recipe) {
 			if (eq[I_bUPGBACK]) upglist[l][upglist[l].length] = eq[I_bUPGBACK].substring(0,4) + eqid + eq[I_bUPGBACK].charAt(4);
 		}
 		for (var i = 0,m = id_list.length,name = "",eq = "",l = 0,t = "";i < m;i++) {
-			if (LIST_TYPE && id_list[i].previousSibling.nodeValue.lastIndexOf("(") >= 0) {	//부위別の場合はなし
+			if (LIST_TYPE && id_list[i].previousSibling && (id_list[i].previousSibling.nodeValue || "").lastIndexOf("(") >= 0) {	//부위別の場合はなし
 				tBCre.appendChild(document.createElement("tr").appendChild(insHeader.cloneNode(true)));
 			}
 			var buiid = id_list[i].href.charAt(len-5),eqid = id_list[i].href.substring(len-4),insTR = document.createElement("tr"),insTD = document.createElement("td");
@@ -280,28 +351,25 @@ var sozaiHtml = function (recipe) {
 							+ "빙:" + eq[I_bI] + "<br>"
 							+ "용:" + eq[I_bD];
 			insTR.appendChild(insTD.cloneNode(true));
-			//スキル
-			if (eq[I_bSP1]) {
-				t = "<ul><li><em>" + SKILLNAME[eq[I_bSN1]] + "</em>" + eq[I_bSP1];
-				if (eq[I_bSP2]) {
-					t += "<ul><li><em>" + SKILLNAME[eq[I_bSN2]] + "</em>" + eq[I_bSP2];
-					if (eq[I_bSP3]) {
-						t += "<ul><li><em>" + SKILLNAME[eq[I_bSN3]] + "</em>" + eq[I_bSP3];
-						if (eq[I_bSP4]) {
-							t += "<ul><li><em>" + SKILLNAME[eq[I_bSN4]] + "</em>" + eq[I_bSP4];
-							if (eq[I_bSP5]) {
-								t += "<ul><li><em>" + SKILLNAME[eq[I_bSN5]] + "</em>" + eq[I_bSP5];
-							}
-						}
-					}
-				}
-				if (eq[I_bCLASS] === "P") {
-					t += "<ul><li><em><s>「" + TENINAME[eq[I_bTeni]] + "」</s></em>";
-				}
-				insTD.innerHTML = t + "</ul>";
-			} else {
-				insTD./*@if (@_jscript_version < 9) innerText @else@*/ textContent /*@end@*/ = "\n";
+			// Ordinary points and the extra Zenith effect are independent.
+			// Both P (regular) and Q (protection) use the same skill ID table.
+			var skillList = document.createElement("ul");
+			for (var field = I_bSN1; field <= I_bSN5; field += 2) {
+				if (!eq[field + 1]) continue;
+				var entry = document.createElement("li");
+				entry.appendChild(document.createElement("em")).textContent = SKILLNAME[eq[field]];
+				entry.appendChild(document.createTextNode(eq[field + 1]));
+				skillList.appendChild(entry);
 			}
+			var zenith = +eq[I_bTeni];
+			if (zenith > 0 && TENINAME[zenith]) {
+				var effect = document.createElement("s");
+				effect.textContent = "「" + TENINAME[zenith] + "」";
+				var effectRow = skillList.appendChild(document.createElement("li"));
+				effectRow.appendChild(document.createElement("em")).appendChild(effect);
+			}
+			insTD.textContent = "";
+			if (skillList.firstChild) insTD.appendChild(skillList);
 			insTR.appendChild(insTD.cloneNode(true));
 
 			var tdef = "",thr = "",bkhr = "",tzeny = "",treci = "", reci_data = getSozai(eq), zeny_data = getZeny(eq), def_data = getDef(eq), slot_data = getSlot(eq);
@@ -347,6 +415,7 @@ var sozaiHtml = function (recipe) {
 			insTD.innerHTML = treci;
 			insTR.appendChild(insTD.cloneNode(true));
 			insTD.innerHTML = eq[I_bDOC].substring(0,13)+"<br>"+eq[I_bDOC].substring(13,26)+"<br>"+eq[I_bDOC].substring(26);
+			if (window.FeriasInfo) insTD.insertAdjacentHTML("beforeend", FeriasInfo.tag("b" + buiid + eqid));
 			insTR.appendChild(insTD.cloneNode(true));
 
 			if (LIST_TYPE) {
@@ -384,6 +453,8 @@ if (!CK_NEKO) addEvent(window, "hashchange", function () {
 			break;
 		}
 	}
+	var group = link.closest && link.closest("details");
+	if (group) group.open = true;
 	link.click();
 	var row = document.getElementById(hash.slice(1));
 	if (row) row.scrollIntoView();

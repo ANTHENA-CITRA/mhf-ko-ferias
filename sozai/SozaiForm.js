@@ -48,9 +48,9 @@ if (+item[4] >= 5000) {
 } else {
 	document.getElementById("d_hr").firstChild.nodeValue = item[4];
 }
-document.getElementById("d_setu").firstChild.nodeValue = item[6];
-// 메모 A/B 퍼즐은 줄과 전각 공백을 유지한다.
-if (item_id === "3859" || item_id === "385A") document.getElementById("d_setu").style.whiteSpace = "pre";
+var game = window.FeriasGameItem;
+document.getElementById("d_setu").textContent = game ?
+    game[1][game[0]["i" + item_id]] || "—" : "설명을 읽지 못했습니다.";
 
 //------------------------------------採取----------
 var creSaiLink = function (data,obj,rank,season) {
