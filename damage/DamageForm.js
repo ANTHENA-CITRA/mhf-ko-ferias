@@ -4380,7 +4380,13 @@ this.d_class.firstChild.nodeValue = CLASSTYPE[eq[I_aCLASS]];
 
 this.d_doc.firstChild.nodeValue = eq[I_aDOC];
 
-if (eq[I_aCLASS] === CLASSTYPE.Teni) this.d_doc.firstChild.nodeValue += "[" + [eq[I_aSINKAGR]] + "]";
+// Final G evolution branches (12-15) carry the same effect at all 100 levels.
+if (eq[I_aCLASS] === CLASSTYPE.Teni) {
+	this.d_doc.firstChild.nodeValue += "[" + eq[I_aSINKAGR] + "]";
+} else if (eq[I_aCLASS] === "Q" && /^(12|13|14|15)$/.test(eq[I_aSINKAGR])) {
+	var evolutionZenith = "스킬 슬롯 확장+1";
+	this.d_doc.firstChild.nodeValue += "[" + evolutionZenith + "]";
+}
 
 
 
@@ -7009,89 +7015,13 @@ if (debug) this.debug.innerText += "calc:" + (new Date().getTime() - time) + "\n
 //素材
 
 var sozaiHtml = function (recipe) {
-
-	if (!recipe) return "";
-
-	var t = [],list = recipe.split(" ");
-
-	for (var i = 0,cnt = 0,m = list.length; i < m; i++) {
-
-		var w = list[i];
-
-		if (!isNaN(w.charAt(w.length-1)) || !isNaN(w.charAt(w.length-2))) {
-
-			if (w.lastIndexOf("R") !== -1) {
-
-				t[cnt++] = "<a href='../sozai/sozai.htm?" + w.substring(0,4) + "W' target=_blank class=r>" + MST_Item[w.substring(0,4)][0] + "</a>x" + parseInt(w.substring(4));
-
-			} else {
-
-				t[cnt++] = "<a href='../sozai/sozai.htm?" + w.substring(0,4) + "W' target=_blank>" + MST_Item[w.substring(0,4)][0] + "</a>x" + w.substring(4);
-
-			}
-
-		} else {
-
-			t[cnt++] = w;
-
-		}
-
-	}
-
-	return t.join("<br>");
-
+	return FeriasMaterials.html(recipe, MST_Item, "<br>");
 };
 
 var sozaiRowHtml = function (sozai_pool,ck_gr) {
 
-	//素材合計 スキルシミュのcpy
-
-	sozai_pool = sozai_pool.join(" ").replace(/R/g,"").split(" ").sort();
-
-	var sozai_sum = [], toku = "";
-
-
-
-	for (var i = 0,m = sozai_pool.length; i < m; i++) {
-
-		var w = sozai_pool[i];
-
-		for (var j = 0,n = sozai_sum.length; j < n; j++) {
-
-			if (sozai_sum[j][0] === w.substring(0,4)){
-
-				sozai_sum[j][1] += +w.substring(4);
-
-				break;
-
-			}
-
-		}
-
-		if (j >= n) {
-
-			if (!isNaN(w.charAt(w.length-1)) || !isNaN(w.charAt(w.length-2))) {
-
-				sozai_sum[sozai_sum.length] = [w.substring(0,4), +w.substring(4)];
-
-			} else {
-
-				if (w && w !== "없음" && w !== "or") toku = w.replace("<br>","") + "<br>";
-
-			}
-
-		}
-
-	}
-
-	for (var i = 0,m = sozai_sum.length; i < m; sozai_sum[i] = sozai_sum[i++].join(""));
-
-	sozai_sum = sozai_sum.sort(function (a, b){return MST_Item[b.substring(0,4)][5]+b.substring(0,4) < MST_Item[a.substring(0,4)][5]+a.substring(0,4) ? 1 : -1});
-
-	//cpyend
-
-	var t = sozaiHtml(sozai_sum.join(" "));
-
+	var materials = FeriasMaterials.totals(sozai_pool, MST_Item);
+	var toku = materials.notes, t = sozaiHtml(materials.recipe);
 	if (ck_gr) { //G武器
 
 		t = t.split("<br>");

@@ -16,6 +16,8 @@ a:hover {background-color:lightgrey;}
 -->
 </style>
 <script type="text/javascript" src="item.js?audit2=f86135b6ef12&review4=6eaa4acd6428&dataSync=bf66c39d50c3"></script>
+<script type="text/javascript" src="gameInfoIndex.js?dataSync=5ac7d544a448"></script>
+<script type="text/javascript" src="gameInfo.js?dataSync=77974caff7e1"></script>
 <script type="text/javascript" src="item_en.js?kr=315da1778b60"></script>
 <script type="text/javascript">
 <!--
@@ -122,8 +124,12 @@ for (var i in MST_Item) {
 	}
 }
 list.sort();
+var extras = document.createElement("div");
+document.body.appendChild(extras);
+var available = window.FeriasInfo && FeriasInfo.extraResults(extras, "i",
+    toks.length && function (ko, jp) { return hitKo(hayKo(ko) + "\u0001" + hayKo(jp)); }, n);
 var out = ['<div id="res">'];
-if (n === 0 && toks.length) {
+if (n === 0 && toks.length && !available) {
 	out[out.length] = '<p>검색 결과가 없습니다.<\/p>';
 } else {
 	out[out.length] = "<ul>";

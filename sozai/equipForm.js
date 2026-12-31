@@ -93,13 +93,19 @@ function buildIndex() {
                     }
                 }
             }
-            result[result.length] = {name:name, en:english, jp:japanese, ko:hayKo(name),
+            var gameId = weapon ? 'w' + code : category === 'bougu' ? 'b' + code :
+                type === 's' ? '' : 'i' + id;
+            result[result.length] = {gameId:gameId, name:name, en:english, jp:japanese, ko:hayKo(name),
                 english:english ? hayEn(english) : '', japanese:japanese ? hayKo(japanese) : '',
                 category:category, label:label, href:href};
         }
     }
     append(setBuki(), en.buki || {}, jp.buki || {}, true);
     append(setBougu(), en.bougu || {}, jp.bougu || {}, false);
+    // Color variants have distinct IDs even when the material index groups them.
+    if (typeof FeriasVariants !== 'undefined') {
+        append(FeriasVariants, {}, FeriasVariants.jp, false);
+    }
     return result;
 }
 function search() {
@@ -132,12 +138,20 @@ function search() {
             out[row.category][out[row.category].length] = '<tr><td>' + esc(row.label) +
                 '</td><td><a href="' + row.href + '">' + esc(row.name) +
                 (used & 2 ? '<span class="en">' + esc(row.jp) + '</span>' : '') +
-                (used & 1 ? '<span class="en">' + esc(row.en) + '</span>' : '') + '</a></td></tr>';
+                (used & 1 ? '<span class="en">' + esc(row.en) + '</span>' : '') + '</a>' +
+                (window.FeriasInfo ? FeriasInfo.tag(row.gameId) : '') + '</td></tr>';
         }
     }
+    var extra = window.FeriasInfo && FeriasInfo.extraResults(document.getElementById('gameExtra'), 'w',
+        toks.length && !waiting && function (ko, jp) {
+            var text = hayKo(ko) + '\u0001' + hayKo(jp);
+            for (var n = 0; n < solid.length; n++) if (text.indexOf(solid[n]) === -1) return false;
+            return true;
+        }, out.buki.length);
     function render(id, group, heading, title, width) {
         var empty = waiting ? '<tr><td colspan="2">일본어 이름을 불러오는 중…</td></tr>' :
-            toks.length && !out[group].length ? '<tr><td colspan="2">검색 결과가 없습니다.</td></tr>' : '';
+            toks.length && !out[group].length ? '<tr><td colspan="2">' +
+            (group === 'buki' && extra ? '위의 게임 설명을 확인하세요.' : '검색 결과가 없습니다.') + '</td></tr>' : '';
         document.getElementById(id).innerHTML = '<table><tr><th style="width:' + width +
             'em;">' + heading + '</th><th style="width:10em;">' + title + '</th></tr>' + out[group].join('') + empty + '</table>';
     }

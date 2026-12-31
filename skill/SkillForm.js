@@ -1239,21 +1239,7 @@ this.d_rui.firstChild.nodeValue = CLASSTYPE[eq[I_bCLASS]] + (eq[I_bGR] ? "[GR"+e
 
 //素材
 var sozaiHtml = function (recipe) {
-	if (!recipe) return "";
-	var t = [],list = recipe.split(" ");
-	for (var i = 0,cnt = 0,m = list.length; i < m; i++) {
-		var w = list[i];
-		if (!isNaN(w.charAt(w.length-1)) || !isNaN(w.charAt(w.length-2))) {
-			if (w.lastIndexOf("R") !== -1) {
-				t[cnt++] = "<a href='../sozai/sozai.htm?" + w.substring(0,4) + "W' target=_blank class=r>" + MST_Item[w.substring(0,4)][0] + "</a>x" + parseInt(w.substring(4));
-			} else {
-				t[cnt++] = "<a href='../sozai/sozai.htm?" + w.substring(0,4) + "W' target=_blank>" + MST_Item[w.substring(0,4)][0] + "</a>x" + w.substring(4);
-			}
-		} else {
-			t[cnt++] = w;
-		}
-	}
-	return t.join("<br>");
+	return FeriasMaterials.html(recipe, MST_Item, "<br>");
 };
 var zeny_sum = 0, gzeny_sum = 0, sozai_pool = [], upg_txt = "", flg_dec = 0,reci_data = getSozai(eq), zeny_data = getZeny(eq), def_data = getDef(eq), slot_data = getSlot(eq);
 for (var i = 1,j = 0,m = eq[I_bLVMAX]; j < m; i++,j++) {
@@ -1370,27 +1356,8 @@ if (flg_dec) {
 this.d_zenyAll.innerHTML = (zeny_sum || !gzeny_sum ? zeny_sum + "z<br>" : "") + (gzeny_sum ? gzeny_sum + "Gz" : "");
 
 //素材合計
-sozai_pool = sozai_pool.join(" ").replace(/R/g,"").split(" ").sort();
-var sozai_sum = [], toku = "";
-for (var i = 0,m = sozai_pool.length; i < m; i++) {
-	var w = sozai_pool[i];
-	for (var j = 0,n = sozai_sum.length; j < n; j++) {
-		if (sozai_sum[j][0] === w.substring(0,4)){
-			sozai_sum[j][1] += +w.substring(4);
-			break;
-		}
-	}
-	if (j >= n) {
-		if (!isNaN(w.charAt(w.length-1)) || !isNaN(w.charAt(w.length-2))) {
-			sozai_sum[sozai_sum.length] = [w.substring(0,4), +w.substring(4)];
-		} else {
-			if (w && w !== "없음" && w !== "or") toku = w.replace("<br>","") + "<br>";
-		}
-	}
-}
-for (var i = 0,m = sozai_sum.length; i < m; sozai_sum[i] = sozai_sum[i++].join(""));
-sozai_sum = sozai_sum.sort(function (a, b){return MST_Item[b.substring(0,4)][5]+b.substring(0,4) < MST_Item[a.substring(0,4)][5]+a.substring(0,4) ? 1 : -1});
-this.d_sozaiAll.innerHTML = upg_txt + toku + "<span>" + sozaiHtml(sozai_sum.join(" ")).replace(/<br>/g,"</span>,<span>") + "</span>";
+var materials = FeriasMaterials.totals(sozai_pool, MST_Item);
+this.d_sozaiAll.innerHTML = upg_txt + materials.notes + "<span>" + sozaiHtml(materials.recipe).replace(/<br>/g,"</span>,<span>") + "</span>";
 //アクラ限定処理
 if (!eq[I_bNAME].indexOf("아크라") && CLASSTYPE.GClass.indexOf(eq[I_bCLASS]) === -1 && eq[I_bNAME].indexOf("바레트") === -1) this.d_sozaiAll.innerHTML = "※색상에 따라 소재가 다릅니다※<br>" + this.d_sozaiAll.innerHTML
 }
