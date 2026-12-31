@@ -62,7 +62,13 @@ var FeriasInfo = (function (document) {
             row.textContent = rows[key][0];
             meta.textContent = rows[key][1] + " · ID " + key.slice(-4);
             row.appendChild(meta);
-            row.insertAdjacentHTML("beforeend", tag(key));
+            if (type === "i") {
+                var description = document.createElement("div");
+                description.setAttribute("data-item-id", key);
+                row.appendChild(description);
+            } else {
+                row.insertAdjacentHTML("beforeend", tag(key));
+            }
             box.appendChild(row);
             count++;
         }
@@ -70,13 +76,16 @@ var FeriasInfo = (function (document) {
             title.textContent = (type === "i" ? "아이템" : "근접 무기") + " · 게임 설명만 확인된 ID " + count + "개";
             box.open = !regular;
             container.appendChild(box);
+            if (type === "i") load(type, function (data) {
+                var descriptions = box.querySelectorAll("[data-item-id]");
+                for (var i = 0; i < descriptions.length; i++) {
+                    var element = descriptions[i], id = element.getAttribute("data-item-id");
+                    element.textContent = data ? data[1][data[0][id]] || "—" : "설명을 읽지 못했습니다.";
+                }
+            });
         }
         return count;
     }
 
-    var item = document.getElementById("d_setu");
-    if (item && document.getElementById("d_mei") && document.getElementById("d_mei").textContent.trim()) {
-        item.insertAdjacentHTML("beforeend", tag("i" + location.search.slice(1, 5).toUpperCase()));
-    }
     return { tag: tag, extraResults: extraResults };
 })(document);
