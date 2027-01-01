@@ -2,8 +2,8 @@ name: Sync Fork (mhf-ko-ferias)
 
 on:
   schedule:
-    # 매일 한국 시간(KST) 오전 9시 자동 실행
-    - cron: '0 0 * * *'
+    # 매일 한국 시간(KST) 오전 8시 42분 자동 실행 (정각 트래픽 회피)
+    - cron: '42 23 * * *'
   workflow_dispatch:
 
 permissions:
